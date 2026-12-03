@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes. Versions follow [Semantic Versioning](https://semver.org): Phase completions bump the minor version.
+
+## [1.0.0] — 2026-12-03 — Phase 1: Functional foundation
+
+### Added
+- Black & gold responsive interface (desktop, tablet, mobile) installable as a PWA ("TD Photos").
+- Supabase sign-in (email + password, magic link) and a private workspace per user.
+- Dashboard with live counts, department cards, active/upcoming and completed events, recently imported and recently viewed photos.
+- Events: full production record (spec §6), event families for recurring shows, production spaces, confidentiality levels, cover photo, notes, lessons learned, related documents and TD project IDs.
+- Photo Library: grid, list, contact sheet and full-screen views; paged loading; shift-click range selection; bulk assign event/space/phase/departments; favorites; recoverable delete/restore.
+- Import: files, folders (structure kept), drag-and-drop, ZIP archives, CSV/JSON manifests; EXIF/XMP/IPTC extraction; GPS removed by default; preview with duplicate checks; folder-name event matching and automatic production spaces; retry, pause, resume.
+- Duplicate detection: exact checksum, Lightroom/XMP source id, original filename + capture time, perceptual hash; updated edits become revisions that keep classifications, equipment, notes and favorites; alternate crops, virtual copies and look-alikes are flagged for review with a choice of target.
+- Departments: default hierarchy from spec §7; add, rename, reorder, extend, archive.
+- Equipment Library: records with user-entered specifications and a required source; create from a photo; link photos.
+- Venues and rooms (basic library).
+- Search: natural-language keyword search across metadata, departments, equipment, events, venues and notes, with "why it matched" on every result; all spec §13 filters except reference boards.
+- Photo detail: zoom/pan, full screen, keyboard navigation, metadata editing, department and equipment editing, change history, revisions, EXIF camera kept separate from visible equipment.
+- Settings: export profiles, GPS retention, CSV metadata export (confidential excluded unless authorised), feature status.
+- Demo mode: in-browser demonstration environment, starts empty, nothing saved.
+- Database: 5 migrations, RLS on every table and the storage bucket, audit log, protection triggers, search, dashboard, revision and purge functions.
+- Tests: 33 unit/pipeline tests, 37 SQL/RLS checks, end-to-end browser run in demo mode.
+- Docs: implementation plan, database schema, architecture decisions, setup checklist, Lightroom preset, draft API.
+
+### Not yet available (shown as "Planned")
+Phase 2 AI classification, OCR, semantic & visual search, review queue · Phase 3 timeline, boards, compare, PDF reports · Phase 4 Lightroom plug-in, desktop companion, Local Only · Phase 5 TD-app API.

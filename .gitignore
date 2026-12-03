@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+coverage/
+# Photographs must never be committed
+*.CR2
+*.CR3
+*.NEF
+*.ARW
+*.DNG
+photos/
+exports/

@@ -1,7 +1,10 @@
 name: Deploy to GitHub Pages
 
-# Manual only: nothing goes live until you run this from the Actions tab ("make it live").
+# Runs when code reaches the main branch. main is only updated when John says "make it live".
+# Can also be started by hand from the Actions tab.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

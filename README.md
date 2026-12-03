@@ -55,7 +55,7 @@ Never put the Supabase **service_role** key, database password or any AI key in 
 
 1. Push to a working branch. **CI** (`.github/workflows/ci.yml`) runs typecheck, unit tests, database/RLS tests and a build on every push.
 2. Add repo secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`; Settings → Pages → Source: *GitHub Actions*.
-3. To go live: merge into `main`, then **Actions → Deploy to GitHub Pages → Run workflow**. The deploy workflow is **manual only**.
+3. To go live: merge into `main`. The deploy workflow runs automatically on `main` only (it can also be re-run from Actions → Deploy to GitHub Pages).
 
 Any static host works (Netlify, Cloudflare Pages, Vercel): build command `npm run build`, output `dist`, same environment variables, base path `/`.
 

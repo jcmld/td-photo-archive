@@ -1,9 +1,9 @@
 // TD Photo Archive service worker: caches the app shell for fast, installable loading.
 // Photos and API calls are NEVER cached here (they are private and use expiring URLs).
-const CACHE = 'tdpa-shell-v1.0.0';
+const CACHE = 'tdpa-shell-v1.0.1';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png'])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

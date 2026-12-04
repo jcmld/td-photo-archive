@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org): Phase completions bump the minor version.
 
+## [1.0.1] — 2026-12-04
+
+### Changed
+- New gold "TD PHOTO" app icon (home screen, browser tab, install icon).
+
 ## [1.0.0] — 2026-12-03 — Phase 1: Functional foundation
 
 ### Added

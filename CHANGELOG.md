@@ -2,6 +2,15 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org): Phase completions bump the minor version.
 
+## [1.0.2] — 2026-12-04
+
+### Added
+- Photo Library **Select** mode: tap or click thumbnails to select them (works on iPad/iPhone); Cmd/Ctrl-click and Shift-click range on desktop; Cmd/Ctrl+A selects all on screen; Esc exits.
+- **Select all N** matching photos (whole filtered set, up to 10,000), not only those on screen.
+- **One-click department bar** for the selection: Add or Remove a department or subcategory on every selected photo; shows how many selected photos already have each one.
+- Department icons on each thumbnail; **No department yet** quick filter in the toolbar.
+- Bulk **Event / venue / room / phase** editor (venue and room can now be set independently of the event; fields can be cleared).
+
 ## [1.0.1] — 2026-12-04
 
 ### Changed

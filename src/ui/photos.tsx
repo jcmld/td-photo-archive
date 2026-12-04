@@ -114,7 +114,7 @@ export function ViewModeToggle({ mode, onChange }: { mode: ViewMode; onChange(m:
 }
 
 export function Gallery({
-  pages, mode, selected, onToggleSelect, onOpen, showReasons, emptyText,
+  pages, mode, selected, onToggleSelect, onOpen, showReasons, emptyText, selectMode, deptLinks,
 }: {
   pages: ReturnType<typeof usePhotoPages>;
   mode: ViewMode;
@@ -123,9 +123,17 @@ export function Gallery({
   onOpen: (hit: SearchHit, index: number) => void;
   showReasons?: boolean;
   emptyText?: React.ReactNode;
+  /** when true, clicking/tapping a photo selects it instead of opening it */
+  selectMode?: boolean;
+  /** photo id -> department ids, shown as small icons on thumbnails */
+  deptLinks?: Record<string, string[]>;
 }) {
   const sentinel = useRef<HTMLDivElement>(null);
-  const { events, spaces } = useAppData();
+  const { events, spaces, departments } = useAppData();
+  const deptTop = useMemo(() => {
+    const byId = new Map(departments.map((d) => [d.id, d]));
+    return (id: string) => { const d = byId.get(id); return d?.parent_id ? byId.get(d.parent_id) : d; };
+  }, [departments]);
   const eventName = useMemo(() => new Map(events.map((e) => [e.id, e.name])), [events]);
   const spaceName = useMemo(() => new Map(spaces.map((s) => [s.id, s.name])), [spaces]);
 
@@ -144,6 +152,16 @@ export function Gallery({
     e.stopPropagation();
     onToggleSelect?.(h.photo.id, e.shiftKey);
   };
+  // Select mode, or Cmd/Ctrl/Shift-click anywhere on a photo, selects; otherwise it opens.
+  const activate = (h: SearchHit, i: number, e: React.MouseEvent) => {
+    if (onToggleSelect && (selectMode || e.metaKey || e.ctrlKey || e.shiftKey)) { sel(h, e); return; }
+    onOpen(h, i);
+  };
+  const deptIcons = (id: string) => {
+    const tops = new Map<string, { name: string; icon: string }>();
+    for (const d of deptLinks?.[id] ?? []) { const t = deptTop(d); if (t) tops.set(t.id, { name: t.name, icon: t.icon ?? 'departments' }); }
+    return [...tops.values()];
+  };
 
   return (
     <div>
@@ -159,7 +177,7 @@ export function Gallery({
             </thead>
             <tbody>
               {pages.hits.map((h, i) => (
-                <tr key={h.photo.id} onClick={() => onOpen(h, i)} className={cx('cursor-pointer border-t border-line hover:bg-white/[0.03]', selected?.has(h.photo.id) && 'bg-gold/10')}>
+                <tr key={h.photo.id} onClick={(e) => activate(h, i, e)} className={cx('cursor-pointer border-t border-line hover:bg-white/[0.03]', selected?.has(h.photo.id) && 'bg-gold/10')}>
                   {onToggleSelect && (
                     <td className="p-2" onClick={(e) => sel(h, e)}>
                       <input type="checkbox" readOnly checked={selected?.has(h.photo.id) ?? false} className="accent-[#D4AF37]" aria-label="Select" />
@@ -183,16 +201,31 @@ export function Gallery({
       ) : (
         <div className={cx('grid gap-2', mode === 'grid' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6' : 'grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10')}>
           {pages.hits.map((h, i) => (
-            <div key={h.photo.id} onClick={() => onOpen(h, i)} role="button" tabIndex={0}
-              onKeyDown={(e) => e.key === 'Enter' && onOpen(h, i)}
-              className={cx('group relative cursor-pointer overflow-hidden rounded-md border bg-bg2 focus:outline-none focus:ring-2 focus:ring-gold',
-                selected?.has(h.photo.id) ? 'border-gold ring-1 ring-gold' : 'border-transparent hover:border-line')}>
-              <Thumb photo={h.photo} className={mode === 'grid' ? 'aspect-[4/3]' : 'aspect-square'} />
+            <div key={h.photo.id} onClick={(e) => activate(h, i, e)} role="button" tabIndex={0}
+              aria-pressed={selectMode ? selected?.has(h.photo.id) : undefined}
+              aria-label={`${h.photo.lr_title || h.photo.original_filename}${selected?.has(h.photo.id) ? ' (selected)' : ''}`}
+              onKeyDown={(e) => { if (e.key === 'Enter' || (e.key === ' ' && selectMode)) { e.preventDefault(); if (selectMode) onToggleSelect?.(h.photo.id, e.shiftKey); else onOpen(h, i); } }}
+              className={cx('group relative cursor-pointer select-none overflow-hidden rounded-md border-2 bg-bg2 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold',
+                selected?.has(h.photo.id) ? 'border-gold' : 'border-transparent hover:border-line')}>
+              <div className="relative">
+                <Thumb photo={h.photo} className={cx(mode === 'grid' ? 'aspect-[4/3]' : 'aspect-square', selected?.has(h.photo.id) && 'opacity-80')} />
+                {selected?.has(h.photo.id) && <div className="pointer-events-none absolute inset-0 bg-gold/15" />}
+                {deptLinks && (
+                  <div className="pointer-events-none absolute bottom-1 left-1 flex gap-0.5">
+                    {deptIcons(h.photo.id).slice(0, mode === 'grid' ? 5 : 3).map((d) => (
+                      <span key={d.name} title={d.name} className="rounded bg-black/70 p-0.5 text-gold"><Icon name={d.icon} size={mode === 'grid' ? 14 : 11} /></span>
+                    ))}
+                  </div>
+                )}
+              </div>
               {onToggleSelect && (
-                <button type="button" aria-label="Select photo" onClick={(e) => sel(h, e)}
-                  className={cx('absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded border text-bg transition',
-                    selected?.has(h.photo.id) ? 'border-gold bg-gold' : 'border-white/60 bg-black/40 opacity-0 group-hover:opacity-100')}>
-                  {selected?.has(h.photo.id) && <Icon name="check" size={14} />}
+                <button type="button" aria-label={selected?.has(h.photo.id) ? 'Deselect photo' : 'Select photo'} onClick={(e) => sel(h, e)}
+                  className={cx('absolute left-0 top-0 flex h-10 w-10 items-start justify-start p-1.5',
+                    selectMode || selected?.has(h.photo.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100')}>
+                  <span className={cx('flex h-6 w-6 items-center justify-center rounded-full border-2 text-bg shadow transition',
+                    selected?.has(h.photo.id) ? 'border-gold bg-gold' : 'border-white bg-black/50 hover:border-gold')}>
+                    {selected?.has(h.photo.id) && <Icon name="check" size={15} strokeWidth={3} />}
+                  </span>
                 </button>
               )}
               {h.photo.is_favorite && <span className="absolute right-1.5 top-1 text-sm text-gold drop-shadow">♥</span>}

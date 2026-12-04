@@ -287,6 +287,24 @@ export class DemoBackend implements Backend {
       this.log('photo_department_associations', `${photo_id}:${department_id}`, 'insert', undefined, row);
     }
   }
+  async removePhotoDepartments(photoIds: string[], departmentIds: string[]) {
+    const ids = new Set(departmentIds);
+    this.departments.forEach((d) => { if (d.parent_id && ids.has(d.parent_id)) ids.add(d.id); });
+    const pids = new Set(photoIds);
+    for (const r of this.pda.filter((a) => pids.has(a.photo_id) && ids.has(a.department_id))) {
+      this.log('photo_department_associations', `${r.photo_id}:${r.department_id}`, 'delete', r);
+    }
+    this.pda = this.pda.filter((a) => !(pids.has(a.photo_id) && ids.has(a.department_id)));
+  }
+  async departmentLinksFor(photoIds: string[]) {
+    const want = new Set(photoIds);
+    const out: Record<string, string[]> = {};
+    for (const a of this.pda) if (want.has(a.photo_id) && a.verification_status !== 'rejected') (out[a.photo_id] ??= []).push(a.department_id);
+    return out;
+  }
+  async listPhotoIds(query: string, filters: PhotoFilters, max: number) {
+    return (await this.searchPhotos(query, filters, 'capture_desc', max, 0)).hits.map((h) => h.photo.id);
+  }
   async verifyPhoto(photoId: string) {
     this.pda.forEach((a) => { if (a.photo_id === photoId && a.verification_status !== 'rejected') { a.verification_status = 'verified'; a.source = 'user'; } });
     this.pea.forEach((a) => { if (a.photo_id === photoId && a.verification_status !== 'rejected') a.verification_status = 'verified'; });

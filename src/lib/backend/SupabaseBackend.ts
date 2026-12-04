@@ -197,6 +197,32 @@ export class SupabaseBackend implements Backend {
       check(await this.sb.from('photo_department_associations').upsert(chunk, { onConflict: 'photo_id,department_id', ignoreDuplicates: true }));
     }
   }
+  async removePhotoDepartments(photoIds: string[], departmentIds: string[]) {
+    const all = await this.listDepartments();
+    const ids = new Set(departmentIds);
+    all.forEach((d) => { if (d.parent_id && ids.has(d.parent_id)) ids.add(d.id); });
+    for (const chunk of chunks(photoIds, 200)) {
+      check(await this.sb.from('photo_department_associations').delete().in('photo_id', chunk).in('department_id', [...ids]));
+    }
+  }
+  async departmentLinksFor(photoIds: string[]) {
+    const out: Record<string, string[]> = {};
+    for (const chunk of chunks(photoIds, 200)) {
+      const rows = check(await this.sb.from('photo_department_associations').select('photo_id,department_id,verification_status')
+        .in('photo_id', chunk).neq('verification_status', 'rejected')) as { photo_id: string; department_id: string }[];
+      for (const r of rows) (out[r.photo_id] ??= []).push(r.department_id);
+    }
+    return out;
+  }
+  async listPhotoIds(query: string, filters: PhotoFilters, max: number) {
+    const ids: string[] = [];
+    for (let offset = 0; offset < max; offset += 500) {
+      const page = await this.searchPhotos(query, filters, 'capture_desc', Math.min(500, max - offset), offset);
+      ids.push(...page.hits.map((h) => h.photo.id));
+      if (page.hits.length < 500) break;
+    }
+    return ids;
+  }
   async verifyPhoto(photoId: string) {
     check(await this.sb.from('photo_department_associations').update({ verification_status: 'verified', source: 'user' }).eq('photo_id', photoId).neq('verification_status', 'rejected'));
     check(await this.sb.from('photo_equipment_associations').update({ verification_status: 'verified' }).eq('photo_id', photoId).neq('verification_status', 'rejected'));

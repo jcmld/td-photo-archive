@@ -8,7 +8,7 @@ export function LibraryPage() {
   const [q, setQ] = useState(route.query.get('q') ?? '');
   return (
     <div>
-      <PageHeader title="Photo Library" subtitle="Every reference photograph in your archive. Shift-click to select a range." />
+      <PageHeader title="Photo Library" subtitle="Every reference photograph in your archive. Press Select, then tap photos to sort them into departments." />
       <PhotoBrowser
         query={route.query.get('q') ?? ''}
         defaultSort="capture_desc"

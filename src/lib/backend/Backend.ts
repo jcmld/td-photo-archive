@@ -65,6 +65,12 @@ export interface Backend {
   setArchiveStatus(ids: string[], status: Photo['archive_status']): Promise<void>;
   setPhotoDepartments(photoId: string, departmentIds: string[]): Promise<void>;
   addPhotoDepartments(photoIds: string[], departmentIds: string[], source?: 'user' | 'import'): Promise<void>;
+  /** removes the given departments (and, for a top-level department, its subcategories) from the photos */
+  removePhotoDepartments(photoIds: string[], departmentIds: string[]): Promise<void>;
+  /** department ids per photo, for thumbnails and the selection bar */
+  departmentLinksFor(photoIds: string[]): Promise<Record<string, string[]>>;
+  /** ids of every photo matching a search/filter (for "select all matching"), up to max */
+  listPhotoIds(query: string, filters: PhotoFilters, max: number): Promise<string[]>;
   verifyPhoto(photoId: string): Promise<void>;
   savePhotoEquipment(link: Partial<PhotoEquipmentLink> & { photo_id: string }): Promise<PhotoEquipmentLink>;
   deletePhotoEquipment(id: string): Promise<void>;

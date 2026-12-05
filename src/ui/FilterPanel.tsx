@@ -19,11 +19,17 @@ export function activeFilterCount(f: PhotoFilters) {
 }
 
 export function FilterPanel({ filters, onChange }: { filters: PhotoFilters; onChange(f: PhotoFilters): void }) {
-  const { events, families, venues, rooms, spaces, topDepartments, subDepartments, equipment, manufacturers } = useAppData();
+  const { events, families, venues, rooms, spaces, topDepartments, subDepartments, departments, equipment, manufacturers } = useAppData();
   const set = (patch: Partial<PhotoFilters>) => onChange({ ...filters, ...patch });
   const eventId = filters.event_ids?.[0] ?? '';
   const clients = useMemo(() => [...new Set(events.map((e) => e.client).filter(Boolean) as string[])].sort(), [events]);
   const mfrName = useMemo(() => new Map(manufacturers.map((m) => [m.id, m.name])), [manufacturers]);
+  // Department + subcategory are two dropdowns over one filter value.
+  const chosen = filters.department_no_sub ?? filters.department_ids?.[0];
+  const chosenDept = departments.find((d) => d.id === chosen);
+  const deptTop = chosenDept ? (chosenDept.parent_id ? topDepartments.find((t) => t.id === chosenDept.parent_id) : chosenDept) : undefined;
+  const deptValue = filters.unclassified ? '__none' : deptTop?.id ?? '';
+  const subValue = filters.department_no_sub ? '__none' : chosenDept?.parent_id ? chosenDept.id : '';
 
   return (
     <div className="space-y-3">
@@ -77,23 +83,26 @@ export function FilterPanel({ filters, onChange }: { filters: PhotoFilters; onCh
         </Field>
       )}
       <Field label="Department">
-        <Select
-          value={filters.unclassified ? '__none' : filters.department_no_sub ? `nosub:${filters.department_no_sub}` : filters.department_ids?.[0] ?? ''}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === '__none') set({ department_ids: undefined, department_no_sub: undefined, unclassified: true });
-            else if (v.startsWith('nosub:')) set({ department_ids: undefined, department_no_sub: v.slice(6), unclassified: undefined });
-            else set({ department_ids: v ? [v] : undefined, department_no_sub: undefined, unclassified: undefined });
-          }}>
+        <Select value={deptValue} onChange={(e) => {
+          const v = e.target.value;
+          if (v === '__none') set({ department_ids: undefined, department_no_sub: undefined, unclassified: true });
+          else set({ department_ids: v ? [v] : undefined, department_no_sub: undefined, unclassified: undefined });
+        }}>
           <option value="">All departments</option>
           <option value="__none">None (no department yet)</option>
-          {topDepartments.map((d) => (
-            <optgroup key={d.id} label={d.name}>
-              <option value={d.id}>{d.name} (all)</option>
-              {subDepartments(d.id).length > 0 && <option value={`nosub:${d.id}`}>{d.name}: none (no subcategory yet)</option>}
-              {subDepartments(d.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </optgroup>
-          ))}
+          {topDepartments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="Subcategory">
+        <Select value={subValue} disabled={!deptTop || !subDepartments(deptTop.id).length} onChange={(e) => {
+          const v = e.target.value;
+          if (!deptTop) return;
+          if (v === '__none') set({ department_ids: undefined, department_no_sub: deptTop.id, unclassified: undefined });
+          else set({ department_ids: [v || deptTop.id], department_no_sub: undefined, unclassified: undefined });
+        }}>
+          <option value="">{deptTop ? `All ${deptTop.name} subcategories` : 'Choose a department first'}</option>
+          {deptTop && subDepartments(deptTop.id).length > 0 && <option value="__none">None (no subcategory yet)</option>}
+          {deptTop && subDepartments(deptTop.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
       </Field>
       {equipment.length > 0 && (

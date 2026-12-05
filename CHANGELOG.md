@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org): Phase completions bump the minor version.
 
+## [1.0.6] — 2026-12-04
+
+### Changed
+- Library filters: **Department** and **Subcategory** are now two separate dropdowns. Department: All / None / departments A–Z. Subcategory (enabled once a department is chosen): All / None (no subcategory yet) / subcategories A–Z.
+
 ## [1.0.5] — 2026-12-04
 
 ### Changed

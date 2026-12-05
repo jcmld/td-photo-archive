@@ -77,11 +77,20 @@ export function FilterPanel({ filters, onChange }: { filters: PhotoFilters; onCh
         </Field>
       )}
       <Field label="Department">
-        <Select value={filters.department_ids?.[0] ?? ''} onChange={(e) => set({ department_ids: e.target.value ? [e.target.value] : undefined })}>
+        <Select
+          value={filters.unclassified ? '__none' : filters.department_no_sub ? `nosub:${filters.department_no_sub}` : filters.department_ids?.[0] ?? ''}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === '__none') set({ department_ids: undefined, department_no_sub: undefined, unclassified: true });
+            else if (v.startsWith('nosub:')) set({ department_ids: undefined, department_no_sub: v.slice(6), unclassified: undefined });
+            else set({ department_ids: v ? [v] : undefined, department_no_sub: undefined, unclassified: undefined });
+          }}>
           <option value="">All departments</option>
+          <option value="__none">None (no department yet)</option>
           {topDepartments.map((d) => (
             <optgroup key={d.id} label={d.name}>
               <option value={d.id}>{d.name} (all)</option>
+              {subDepartments(d.id).length > 0 && <option value={`nosub:${d.id}`}>{d.name}: none (no subcategory yet)</option>}
               {subDepartments(d.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </optgroup>
           ))}
@@ -131,7 +140,7 @@ export function FilterPanel({ filters, onChange }: { filters: PhotoFilters; onCh
         </Select>
       </Field>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#D4AF37]" checked={!!filters.favorites} onChange={(e) => set({ favorites: e.target.checked || undefined })} /> Favorites only</label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#D4AF37]" checked={!!filters.unclassified} onChange={(e) => set({ unclassified: e.target.checked || undefined })} /> No department yet</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#D4AF37]" checked={!!filters.unclassified} onChange={(e) => set({ unclassified: e.target.checked || undefined, department_ids: undefined, department_no_sub: undefined })} /> No department yet</label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#D4AF37]" checked={filters.archive_status === 'deleted'} onChange={(e) => set({ archive_status: e.target.checked ? 'deleted' : undefined })} /> Show deleted (recoverable)</label>
       <p className="pt-1 text-xs text-muted">Reference-board filter arrives with Reference Boards (Phase 3).</p>
     </div>
@@ -150,6 +159,7 @@ export function useFilterSummary(f: PhotoFilters): string[] {
   if (f.venue_id) out.push(`Venue: ${name(venues, f.venue_id)}`);
   if (f.room_id) out.push(`Room: ${name(rooms, f.room_id)}`);
   if (f.department_ids?.length) out.push(`Department: ${deptName(f.department_ids[0])}`);
+  if (f.department_no_sub) out.push(`Department: ${deptName(f.department_no_sub)}, no subcategory yet`);
   if (f.equipment_id) out.push(`Equipment: ${equipment.find((e) => e.id === f.equipment_id)?.model}`);
   if (f.manufacturer) out.push(`Manufacturer contains “${f.manufacturer}”`);
   if (f.model) out.push(`Model contains “${f.model}”`);

@@ -215,6 +215,11 @@ export class DemoBackend implements Backend {
       if (f.date_to && at(p).slice(0, 10) > f.date_to) return false;
       if (deptSet && !this.pda.some((a) => a.photo_id === p.id && deptSet.has(a.department_id) && a.verification_status !== 'rejected')) return false;
       if (f.unclassified && this.pda.some((a) => a.photo_id === p.id)) return false;
+      if (f.department_no_sub) {
+        const links = this.pda.filter((a) => a.photo_id === p.id && a.verification_status !== 'rejected');
+        if (!links.some((a) => a.department_id === f.department_no_sub)) return false;
+        if (links.some((a) => this.departments.find((d) => d.id === a.department_id)?.parent_id === f.department_no_sub)) return false;
+      }
       if (f.equipment_id && !this.pea.some((a) => a.photo_id === p.id && a.equipment_id === f.equipment_id)) return false;
       if (f.manufacturer || f.model) {
         const ok = this.pea.some((a) => {

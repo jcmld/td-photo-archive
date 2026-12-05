@@ -2,6 +2,12 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org): Phase completions bump the minor version.
 
+## [1.0.4] — 2026-12-04
+
+### Added
+- Department filter: **None (no department yet)** as the second option, and **"<Department>: none (no subcategory yet)"** under each department's "(all)" option.
+- Database migration 0006 (`search_photos` gains the `department_no_sub` filter).
+
 ## [1.0.3] — 2026-12-04
 
 ### Changed

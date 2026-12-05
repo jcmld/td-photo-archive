@@ -78,6 +78,13 @@ select pg_temp.assert((select (photo ->> 'id')::uuid from search_photos(:'ws_a',
 select pg_temp.assert((select count(*) from search_photos(:'ws_a', null, jsonb_build_object('event_ids', jsonb_build_array(:'event_a'), 'venue_id', :'venue_a'))) = 1,
                       'filter by event and venue (acceptance test 8)');
 
+-- "no subcategory" filter: photo B is in Cameras (top level) only
+select pg_temp.assert((select count(*) from search_photos(:'ws_a', null, jsonb_build_object('department_no_sub', :'dept_cameras'))) = 1,
+                      'department with no subcategory filter finds photos not yet in a subcategory');
+select id as dept_led from departments where workspace_id = :'ws_a' and name = 'LED' and parent_id is null \gset
+select pg_temp.assert((select count(*) from search_photos(:'ws_a', null, jsonb_build_object('department_no_sub', :'dept_led'))) = 0,
+                      'photo already in an LED subcategory is not listed as LED with no subcategory');
+
 -- renaming a department refreshes the search index
 update departments set name = 'LED Panels' where id = :'dept_led_tiles';
 select pg_temp.assert((select count(*) from search_photos(:'ws_a', 'panels')) = 1, 'renamed subcategory is searchable');

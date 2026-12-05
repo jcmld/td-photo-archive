@@ -129,7 +129,7 @@ export interface AuditEntry { id: number | string; table_name: string; action: s
 
 export interface PhotoFilters {
   event_ids?: string[]; event_family_id?: string; client?: string; venue_id?: string; room_id?: string;
-  event_space_id?: string; department_ids?: string[]; equipment_id?: string; manufacturer?: string; model?: string;
+  event_space_id?: string; department_ids?: string[]; department_no_sub?: string; equipment_id?: string; manufacturer?: string; model?: string;
   phases?: string[]; rating_min?: number; verification?: VerificationStatus[]; favorites?: boolean;
   confidentiality?: Confidentiality[]; date_from?: string; date_to?: string; unclassified?: boolean;
   archive_status?: ArchiveStatus;

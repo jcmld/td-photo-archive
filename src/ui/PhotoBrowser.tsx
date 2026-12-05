@@ -91,7 +91,7 @@ export function PhotoBrowser({ query, defaultSort, showReasons, header }: { quer
   const ids = [...selected];
   const afterChange = async (msg: string) => {
     toast(msg);
-    if (filters.unclassified) clearSelection();   // those photos leave this view
+    if (filters.unclassified || filters.department_no_sub) clearSelection();   // sorted photos leave these views
     setDeptLinks({});
     pages.reload();
   };
@@ -122,7 +122,7 @@ export function PhotoBrowser({ query, defaultSort, showReasons, header }: { quer
             onClick={() => (inSelect ? exitSelect() : setSelectMode(true))}>
             {inSelect ? 'Done selecting' : 'Select'}
           </Button>
-          <button type="button" onClick={() => setFilters({ ...filters, unclassified: filters.unclassified ? undefined : true })}
+          <button type="button" onClick={() => setFilters({ ...filters, unclassified: filters.unclassified ? undefined : true, department_ids: undefined, department_no_sub: undefined })}
             className={cx('rounded-full border px-3 py-1.5 text-xs', filters.unclassified ? 'border-gold bg-gold/15 text-gold' : 'border-line text-muted hover:text-text')}>
             No department yet
           </button>
@@ -169,7 +169,7 @@ export function PhotoBrowser({ query, defaultSort, showReasons, header }: { quer
               ))}
             </div>
             {!deleted && (
-              <DepartmentQuickBar selectedIds={ids} focusDepartmentId={filters.department_ids?.[0]}
+              <DepartmentQuickBar selectedIds={ids} focusDepartmentId={filters.department_ids?.[0] ?? filters.department_no_sub}
                 onApply={async (deptIds, remove, label) => {
                   try {
                     if (remove) await backend.removePhotoDepartments(ids, deptIds);
@@ -184,7 +184,7 @@ export function PhotoBrowser({ query, defaultSort, showReasons, header }: { quer
         <Gallery pages={pages} mode={mode} selected={selected} onToggleSelect={toggle} showReasons={showReasons}
           selectMode={inSelect} deptLinks={deptLinks}
           onOpen={(h, i) => { rememberNav(pages.hits.map((x) => x.photo.id), i); navigate(`/photo/${h.photo.id}`); }}
-          emptyText={filters.unclassified ? 'Every photo here has a department.' : query ? 'Try fewer or different words, or clear some filters.' : 'Adjust the filters, or import photographs.'} />
+          emptyText={filters.unclassified ? 'Every photo here has a department.' : filters.department_no_sub ? 'Every photo in this department has a subcategory.' : query ? 'Try fewer or different words, or clear some filters.' : 'Adjust the filters, or import photographs.'} />
 
         {bulk && <BulkAssign ids={ids} onClose={() => setBulk(false)} onDone={() => { setBulk(false); void afterChange(`Updated ${ids.length} photographs.`); }} />}
       </div>

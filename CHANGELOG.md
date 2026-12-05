@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org): Phase completions bump the minor version.
 
+## [1.0.3] — 2026-12-04
+
+### Changed
+- When the library is filtered to a department (or one of its subcategories), the selection bar offers that department's **subcategories** as one-click buttons, with "Show all departments" to switch back.
+
 ## [1.0.2] — 2026-12-04
 
 ### Added

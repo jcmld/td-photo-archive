@@ -169,7 +169,7 @@ export function PhotoBrowser({ query, defaultSort, showReasons, header }: { quer
               ))}
             </div>
             {!deleted && (
-              <DepartmentQuickBar selectedIds={ids}
+              <DepartmentQuickBar selectedIds={ids} focusDepartmentId={filters.department_ids?.[0]}
                 onApply={async (deptIds, remove, label) => {
                   try {
                     if (remove) await backend.removePhotoDepartments(ids, deptIds);
@@ -197,9 +197,20 @@ export function PhotoBrowser({ query, defaultSort, showReasons, header }: { quer
  * Click a department to add it to every selected photo; open its arrow for subcategories.
  * Switch to "Remove" to take a department off. Counts show how many selected photos already have it.
  */
-function DepartmentQuickBar({ selectedIds, onApply }: { selectedIds: string[]; onApply(deptIds: string[], remove: boolean, label: string): Promise<void> }) {
-  const { topDepartments, subDepartments } = useAppData();
+function DepartmentQuickBar({ selectedIds, onApply, focusDepartmentId }: {
+  selectedIds: string[]; onApply(deptIds: string[], remove: boolean, label: string): Promise<void>; focusDepartmentId?: string;
+}) {
+  const { topDepartments, subDepartments, departments } = useAppData();
   const [remove, setRemove] = useState(false);
+  // When the library is filtered to a department (or one of its subcategories), offer its subcategories first.
+  const focusTop = useMemo(() => {
+    const d = departments.find((x) => x.id === focusDepartmentId);
+    if (!d) return undefined;
+    return d.parent_id ? topDepartments.find((t) => t.id === d.parent_id) : topDepartments.find((t) => t.id === d.id);
+  }, [focusDepartmentId, departments, topDepartments]);
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => setShowAll(false), [focusTop?.id]);
+  const focused = !!focusTop && !showAll && subDepartments(focusTop.id).length > 0;
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -252,10 +263,36 @@ function DepartmentQuickBar({ selectedIds, onApply }: { selectedIds: string[]; o
           <button type="button" onClick={() => setRemove(true)} aria-pressed={remove} className={cx('px-2.5 py-1', remove ? 'bg-red-900/70 text-red-100 font-semibold' : 'text-muted hover:text-text')}>Remove</button>
         </div>
         <span className="hidden text-xs text-muted sm:inline">
-          {n ? `One click ${remove ? 'removes' : 'adds'} a department ${remove ? 'from' : 'to'} all ${n} selected · ▾ for subcategories` : 'Select photos first'}
+          {n ? `One click ${remove ? 'removes' : 'adds'} ${focused ? 'a subcategory' : 'a department'} ${remove ? 'from' : 'to'} all ${n} selected${focused ? '' : ' · ▾ for subcategories'}` : 'Select photos first'}
         </span>
       </div>
+      {focused && focusTop ? (
+        <div>
+          <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span className="flex items-center gap-1.5 text-text"><span className="text-gold"><Icon name={focusTop.icon ?? 'departments'} size={15} /></span>{focusTop.name} subcategories</span>
+            <button type="button" className="underline hover:text-text" onClick={() => setShowAll(true)}>Show all departments</button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {subDepartments(focusTop.id).map((s) => {
+              const c = counts[s.id] ?? 0;
+              const all = n > 0 && c >= n;
+              return (
+                <button key={s.id} type="button" disabled={!n || !!busy} onClick={() => void apply(s, `${focusTop.name} › ${s.name}`)}
+                  title={`${remove ? 'Remove' : 'Add'} ${focusTop.name} › ${s.name} ${remove ? 'from' : 'to'} ${n} selected`}
+                  className={cx('flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm disabled:opacity-40',
+                    all ? 'border-gold bg-gold/15 text-gold' : 'border-line text-text', remove ? 'hover:bg-red-950/60' : 'hover:border-gold/60 hover:bg-gold/10')}>
+                  {busy === s.id && <Spinner />}{s.name}
+                  {n > 0 && c > 0 && <span className={cx('rounded px-1 text-[10px]', all ? 'bg-gold text-bg' : 'bg-white/10 text-muted')}>{all ? 'all' : `${c}/${n}`}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
       <div className="flex flex-wrap gap-1.5">
+        {focusTop && showAll && (
+          <button type="button" className="mr-1 self-center text-xs text-muted underline hover:text-text" onClick={() => setShowAll(false)}>← {focusTop.name} subcategories</button>
+        )}
         {topDepartments.map((d) => {
           const c = countFor(d);
           const all = n > 0 && c >= n;
@@ -279,7 +316,8 @@ function DepartmentQuickBar({ selectedIds, onApply }: { selectedIds: string[]; o
           );
         })}
       </div>
-      {openDept && (
+      )}
+      {!focused && openDept && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-md bg-bg2 p-2">
           <span className="mr-1 text-xs text-muted">{openDept.name} ›</span>
           {subDepartments(openDept.id).map((s) => {

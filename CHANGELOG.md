@@ -2,6 +2,13 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org): Phase completions bump the minor version.
 
+## [1.0.5] — 2026-12-04
+
+### Changed
+- Header and sidebar now match the TD family (TD Plan layout): 232 px left rail with the gold TD PHOTO icon, name and version; text menu with gold active bar and phase tags; storage note and sign-out at the bottom; sticky header with large gold title, live counts (or event details), "TD PHOTO" label and quick photo search. Phone: ☰ opens the rail.
+- Sign-in screen uses the new TD PHOTO icon.
+- Departments and subcategories are always listed alphabetically (filters, selection bar, Dashboard, Departments page, pickers, photo badges, thumbnail icons). Manual reordering removed.
+
 ## [1.0.4] — 2026-12-04
 
 ### Added

@@ -4,10 +4,9 @@ import type { Session } from './lib/backend/Backend';
 import type { Workspace } from './lib/types';
 import { MODULES } from './lib/featureFlags';
 import { APP_VERSION } from './lib/version';
-import { AppDataProvider } from './state/AppData';
-import { Link, useRoute } from './router';
-import { cx, Spinner, ToastProvider } from './ui/components';
-import { Icon } from './ui/Icons';
+import { AppDataProvider, useAppData } from './state/AppData';
+import { Link, navigate, useRoute } from './router';
+import { cx, formatDateRange, Spinner, ToastProvider } from './ui/components';
 import { LoginPage } from './pages/Login';
 import { DashboardPage } from './pages/Dashboard';
 import { EventsPage, EventDetailPage } from './pages/Events';
@@ -38,11 +37,10 @@ export function App() {
 
   return (
     <ToastProvider>
-      {backend.mode === 'demo' && <DemoBanner />}
       {session === undefined ? (
         <div className="flex h-screen items-center justify-center"><Spinner label="Starting…" /></div>
       ) : !session ? (
-        <LoginPage />
+        <>{backend.mode === 'demo' && <DemoBanner />}<LoginPage /></>
       ) : wsError ? (
         <div className="p-10 text-center text-red-300">Could not open your workspace: {wsError}</div>
       ) : !workspace ? (
@@ -65,83 +63,106 @@ function DemoBanner() {
   );
 }
 
+const ICON = `${import.meta.env.BASE_URL}icon-192.png`;
+
 function Shell({ email }: { email: string }) {
   const route = useRoute();
+  const app = useAppData();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [photoTotal, setPhotoTotal] = useState<number | null>(null);
   useEffect(() => setMenuOpen(false), [route.path]);
+  useEffect(() => {
+    let alive = true;
+    backend.searchPhotos('', {}, 'imported_desc', 1, 0).then((p) => alive && setPhotoTotal(p.total), () => undefined);
+    return () => { alive = false; };
+  }, [route.path]);
   const top = route.parts[0] ?? '';
-
-  const nav = (
-    <nav className="flex flex-col gap-0.5 p-3" aria-label="Main">
-      {MODULES.map((m) => {
-        const active = m.path === '/' ? top === '' : `/${top}` === m.path || (m.key === 'library' && top === 'photo');
-        if (!m.enabled) {
-          return (
-            <span key={m.key} title={`Planned for Phase ${m.phase}`} className="flex cursor-not-allowed items-center gap-3 rounded-md px-3 py-2 text-sm text-muted/50">
-              <Icon name={m.icon} size={17} />
-              <span className="flex-1">{m.label}</span>
-              <span className="rounded border border-line px-1 text-[10px]">P{m.phase}</span>
-            </span>
-          );
-        }
-        return (
-          <Link key={m.key} to={m.path} aria-current={active ? 'page' : undefined}
-            className={cx('flex items-center gap-3 rounded-md px-3 py-2 text-sm transition', active ? 'bg-gold/10 text-gold' : 'text-muted hover:bg-white/5 hover:text-text')}>
-            <Icon name={m.icon} size={17} />
-            {m.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  const ev = top === 'events' && route.parts[1] ? app.events.find((e) => e.id === route.parts[1]) : undefined;
+  const venue = top === 'venues' && route.parts[1] ? app.venues.find((v) => v.id === route.parts[1]) : undefined;
+  const evVenue = ev ? app.venues.find((v) => v.id === ev.venue_id) : undefined;
+  const title = ev?.name ?? venue?.name ?? (backend.mode === 'demo' ? 'Demo Archive' : 'Production Photo Archive');
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-bg2 lg:flex">
-        <Brand />
-        <div className="flex-1 overflow-y-auto">{nav}</div>
-        <Footer email={email} />
+    <div className="grid min-h-screen grid-cols-1 min-[861px]:grid-cols-[232px_minmax(0,1fr)]">
+      {menuOpen && <div className="fixed inset-0 z-30 bg-black/60 min-[861px]:hidden" onClick={() => setMenuOpen(false)} />}
+      <aside
+        className={cx('z-40 flex h-screen flex-col gap-2.5 overflow-auto border-r border-[#35373D] bg-[#17181B] px-2.5 py-3.5',
+          'max-[860px]:fixed max-[860px]:left-0 max-[860px]:top-0 max-[860px]:w-[260px] max-[860px]:shadow-[4px_0_20px_rgba(0,0,0,.5)] max-[860px]:transition-transform',
+          menuOpen ? 'max-[860px]:translate-x-0' : 'max-[860px]:-translate-x-full',
+          'min-[861px]:sticky min-[861px]:top-0')}
+        aria-label="Sidebar">
+        <Link to="/" className="flex items-center gap-2.5 px-0.5">
+          <img src={ICON} alt="" width={40} height={40} className="flex-none rounded-[9px]" />
+          <div className="min-w-0">
+            <b className="block text-[15px] tracking-[.06em] text-gold">TD PHOTO</b>
+            <span className="block text-xs text-muted">Photo Archive v{APP_VERSION}</span>
+          </div>
+        </Link>
+        <nav className="flex flex-col gap-px" aria-label="Main">
+          {MODULES.map((m) => {
+            const active = m.path === '/' ? top === '' : `/${top}` === m.path || (m.key === 'library' && top === 'photo');
+            if (!m.enabled) {
+              return (
+                <span key={m.key} title={`Planned for Phase ${m.phase}`} className="flex min-h-9 cursor-not-allowed items-center justify-between rounded-md px-2.5 py-2 text-sm text-muted/50">
+                  {m.label}<span className="rounded border border-[#35373D] px-1 text-[10px] text-muted">P{m.phase}</span>
+                </span>
+              );
+            }
+            return (
+              <Link key={m.key} to={m.path} aria-current={active ? 'page' : undefined}
+                className={cx('flex min-h-9 items-center justify-between rounded-md px-2.5 py-2 text-sm',
+                  active ? 'bg-[#26231c] text-gold shadow-[inset_3px_0_0_var(--color-gold)]' : 'text-text hover:bg-[#222328]')}>
+                {m.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto border-t border-[#35373D] pt-2.5 text-[11.5px] text-muted">
+          <p className="m-0">{backend.mode === 'demo'
+            ? <><b className="text-[#d9a441]">Not saved</b> — demo mode keeps photos in this browser tab only.</>
+            : 'Private archive in your Supabase project. Only you can see it after signing in.'}</p>
+          <div className="mt-2 truncate" title={email}>{email}</div>
+          <button className="mt-1 underline decoration-[#55585f] underline-offset-2 hover:text-text" onClick={() => void backend.signOut()}>Sign out</button>
+        </div>
       </aside>
 
-      {menuOpen && (
-        <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setMenuOpen(false)}>
-          <aside className="flex h-full w-64 flex-col border-r border-line bg-bg2" onClick={(e) => e.stopPropagation()}>
-            <Brand />
-            <div className="flex-1 overflow-y-auto">{nav}</div>
-            <Footer email={email} />
-          </aside>
-        </div>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-bg2/95 px-3 py-2 backdrop-blur lg:hidden">
-          <button className="rounded p-2 text-muted hover:text-text" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Icon name="menu" /></button>
-          <span className="text-sm font-semibold tracking-[0.2em] text-gold">TD PHOTO ARCHIVE</span>
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 border-b border-[#35373D] bg-[rgba(16,17,19,.97)] px-3 py-2.5 min-[861px]:flex-nowrap min-[861px]:px-[22px] min-[861px]:py-3">
+          <button className="h-11 w-11 rounded-md border border-[#35373D] text-xl min-[861px]:hidden" aria-label="Menu" onClick={() => setMenuOpen(true)}>☰</button>
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 truncate text-[clamp(24px,3vw,38px)] font-extrabold leading-[1.05] tracking-[-.01em] text-gold">
+              {title}{backend.mode === 'demo' && <span className="ml-2 rounded bg-gold px-1.5 py-0.5 align-middle text-xs font-semibold tracking-normal text-bg">Demo · not saved</span>}
+            </h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-[18px] gap-y-1.5 text-sm text-muted">
+              {ev ? (
+                <>
+                  {ev.show_number && <span>Show # <b className="font-semibold text-text">{ev.show_number}</b></span>}
+                  {ev.client && <span>Client <b className="font-semibold text-text">{ev.client}</b></span>}
+                  {evVenue && <span><b className="font-semibold text-text">{evVenue.name}</b></span>}
+                  {ev.start_date && <span>{formatDateRange(ev.start_date, ev.end_date)}</span>}
+                </>
+              ) : (
+                <>
+                  <span><b className="font-semibold text-text">{photoTotal === null ? '…' : photoTotal.toLocaleString()}</b> photographs</span>
+                  <span><b className="font-semibold text-text">{app.events.length}</b> events</span>
+                  <span><b className="font-semibold text-text">{app.venues.length}</b> venues</span>
+                  <span><b className="font-semibold text-text">{app.equipment.length}</b> equipment records</span>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex w-full items-center justify-between gap-1.5 min-[861px]:w-auto min-[861px]:flex-col min-[861px]:items-end">
+            <span className="text-[11px] tracking-[.08em] text-muted">TD PHOTO</span>
+            <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}&sort=relevance`); }}>
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search photos…" aria-label="Search photos"
+                className="min-h-[30px] w-56 rounded-md border border-[#35373D] bg-[#141518] px-2.5 py-1 text-sm text-text placeholder:text-muted/70 focus:border-gold focus:outline-none" />
+            </form>
+          </div>
         </header>
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <main className="max-w-[1500px] px-3 py-3 pb-16 min-[861px]:px-[22px] min-[861px]:py-[18px]">
           <Page />
         </main>
-      </div>
-    </div>
-  );
-}
-
-function Brand() {
-  return (
-    <Link to="/" className="block border-b border-line px-5 py-4">
-      <div className="text-[13px] font-semibold tracking-[0.25em] text-gold">TD PHOTO ARCHIVE</div>
-      <div className="mt-0.5 text-[11px] text-muted">Production Reference &amp; Event History</div>
-    </Link>
-  );
-}
-
-function Footer({ email }: { email: string }) {
-  return (
-    <div className="border-t border-line px-5 py-3 text-[11px] text-muted">
-      <div className="truncate" title={email}>{email}</div>
-      <div className="mt-1 flex items-center justify-between">
-        <span>v{APP_VERSION}</span>
-        <button className="hover:text-text" onClick={() => void backend.signOut()}>Sign out</button>
       </div>
     </div>
   );

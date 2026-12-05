@@ -15,31 +15,19 @@ export function DepartmentsPage() {
   const [edit, setEdit] = useState<Partial<Department> | null>(null);
   const stats = useAsync(() => backend.dashboardStats(), [departments.length]);
   const count = (id: string) => stats.data?.department_counts.find((d) => d.id === id)?.count;
-  const archived = departments.filter((d) => d.archived_at);
-
-  const move = async (d: Department, dir: -1 | 1) => {
-    const list = d.parent_id ? subDepartments(d.parent_id) : topDepartments;
-    const i = list.findIndex((x) => x.id === d.id);
-    const other = list[i + dir];
-    if (!other) return;
-    await backend.saveDepartment({ id: d.id, sort_order: other.sort_order });
-    await backend.saveDepartment({ id: other.id, sort_order: d.sort_order });
-    await refresh();
-  };
+  const archived = departments.filter((d) => d.archived_at).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div>
-      <PageHeader title="Departments" subtitle="The classification hierarchy. Rename, extend or reorder it — a photo can belong to several departments and subcategories."
+      <PageHeader title="Departments" subtitle="The classification hierarchy, always in alphabetical order. Rename or extend it — a photo can belong to several departments and subcategories."
         actions={<Button variant="primary" icon="plus" onClick={() => setEdit({ parent_id: null, icon: 'departments' })}>New department</Button>} />
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {topDepartments.map((d, i) => (
+        {topDepartments.map((d) => (
           <Card key={d.id} className="p-4">
             <div className="flex items-center gap-3">
               <span className="text-gold"><Icon name={d.icon ?? 'departments'} size={22} /></span>
               <Link to={`/library?f=${encodeURIComponent(encodeFilters({ department_ids: [d.id] }) ?? '')}`} className="flex-1 font-medium hover:text-gold">{d.name}</Link>
               <span className="text-xs text-muted">{count(d.id)?.toLocaleString() ?? ''}</span>
-              <button className="px-1 text-muted hover:text-text disabled:opacity-20" disabled={i === 0} onClick={() => move(d, -1)} aria-label="Move up">▲</button>
-              <button className="px-1 text-muted hover:text-text disabled:opacity-20" disabled={i === topDepartments.length - 1} onClick={() => move(d, 1)} aria-label="Move down">▼</button>
               <button className="text-muted hover:text-text" onClick={() => setEdit(d)} aria-label={`Edit ${d.name}`}><Icon name="edit" size={15} /></button>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">

@@ -131,7 +131,7 @@ export function PhotoDetailPage({ id }: { id: string }) {
             <SectionTitle title="Departments" action={<Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => setModal('depts')}>Edit</Button>} />
             {d.departments.length ? (
               <div className="flex flex-wrap gap-1.5">
-                {d.departments.map((a) => (
+                {[...d.departments].sort((x, y) => app.deptName(x.department_id).localeCompare(app.deptName(y.department_id))).map((a) => (
                   <Badge key={a.department_id} tone={a.verification_status === 'verified' ? 'gold' : 'warn'}
                     title={`Source: ${a.source}${a.confidence ? `, confidence ${Math.round(a.confidence * 100)}%` : ''} — ${a.verification_status}`}>
                     {app.deptName(a.department_id)}{a.source !== 'user' && <span className="opacity-70"> · {a.source}</span>}

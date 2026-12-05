@@ -64,7 +64,7 @@ export function DashboardPage() {
       <section>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gold">Departments</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-          {s.department_counts.map((d) => (
+          {[...s.department_counts].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).map((d) => (
             <Link key={d.id} to={libLink({ department_ids: [d.id] })}>
               <Card className="flex items-center gap-3 p-3 transition hover:border-gold/50">
                 <span className="text-gold"><Icon name={d.icon ?? 'departments'} size={22} /></span>

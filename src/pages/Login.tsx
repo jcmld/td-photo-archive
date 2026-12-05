@@ -34,9 +34,10 @@ export function LoginPage() {
   return (
     <div className="flex min-h-[calc(100vh-2rem)] items-center justify-center p-4">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="text-lg font-semibold tracking-[0.3em] text-gold">TD PHOTO ARCHIVE</div>
-          <div className="mt-1 text-sm text-muted">Production Reference &amp; Event History</div>
+        <div className="mb-8 flex flex-col items-center text-center">
+          <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width={96} height={96} className="mb-4 rounded-[20px] shadow-[0_0_40px_rgba(212,175,55,.25)]" />
+          <div className="text-xl font-bold tracking-[.06em] text-gold">TD PHOTO</div>
+          <div className="mt-1 text-sm text-muted">Photo Archive · Production Reference &amp; Event History</div>
         </div>
         <Card className="p-6">
           {demo ? (

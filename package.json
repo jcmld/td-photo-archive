@@ -1,7 +1,7 @@
 {
   "name": "td-photo-archive",
   "private": true,
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "TD Photo Archive — production reference & event history for Technical Directors",
   "type": "module",
   "scripts": {

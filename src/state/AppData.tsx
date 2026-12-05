@@ -52,7 +52,9 @@ export function AppDataProvider({ workspace, children }: { workspace: Workspace;
   const value = useMemo<AppDataValue | null>(() => {
     if (!state) return null;
     const byId = new Map(state.departments.map((d) => [d.id, d]));
-    const active = state.departments.filter((d) => !d.archived_at);
+    // Departments and subcategories are always shown in alphabetical order.
+    const az = (a: Department, b: Department) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
+    const active = state.departments.filter((d) => !d.archived_at).sort(az);
     return {
       ...state,
       workspace,

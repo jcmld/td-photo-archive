@@ -160,7 +160,7 @@ export function Gallery({
   const deptIcons = (id: string) => {
     const tops = new Map<string, { name: string; icon: string }>();
     for (const d of deptLinks?.[id] ?? []) { const t = deptTop(d); if (t) tops.set(t.id, { name: t.name, icon: t.icon ?? 'departments' }); }
-    return [...tops.values()];
+    return [...tops.values()].sort((a, b) => a.name.localeCompare(b.name));
   };
 
   return (
